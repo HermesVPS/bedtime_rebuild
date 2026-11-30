@@ -9,9 +9,8 @@ from django.conf import settings
 from openai import OpenAI
 
 # Provider defaults. Model IDs are a snapshot (checked 2026-11-30) and are
-# overridable via LLM_MODEL env, the web form, or --model flag. To see what's
-# live now: GET the provider's /models endpoint (e.g. api.deepseek.com/models,
-# api.openai.com/v1/models, openrouter.ai/api/v1/models).
+# overridable via LLM_MODEL env, the web form, or --model flag. Run
+# `manage.py models --provider <name>` to see the live list, newest first.
 # Token prices are approximate and model-specific — override via env if you
 # need exact cost tracking.
 PROVIDERS = {
@@ -25,7 +24,7 @@ PROVIDERS = {
     "openai": {
         "base_url": None,
         "key_attr": "OPENAI_API_KEY",
-        "model": "gpt-5.5-pro",
+        "model": "gpt-6.2-sol",
         "in_cost": 2.5e-6,
         "out_cost": 10e-6,
     },
@@ -39,7 +38,7 @@ PROVIDERS = {
     "openrouter": {
         "base_url": "https://openrouter.ai/api/v1",
         "key_attr": "OPENROUTER_API_KEY",
-        "model": "anthropic/claude-sonnet-5.5",
+        "model": "anthropic/claude-fable-5.2",
         "in_cost": 3.0e-6,
         "out_cost": 15e-6,
     },
