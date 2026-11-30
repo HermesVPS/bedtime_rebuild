@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bedtime — Ideation</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    label { display: block; margin-top: .75rem; font-weight: 600; }
+    input, select { width: 100%; padding: .4rem; margin-top: .2rem; box-sizing: border-box; }
+    button { margin-top: 1rem; padding: .5rem 1.25rem; }
+    .msgs { padding: .5rem 1rem; border-radius: 4px; margin: 1rem 0; }
+    .success { background: #e6f4ea; } .error { background: #fdecea; }
+    .briefs a { display: block; padding: .25rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Generate story concepts</h1>
+  {% if messages %}
+    {% for m in messages %}<div class="msgs {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Generate</button>
+  </form>
+  <h2>Recent</h2>
+  <div class="briefs">
+    {% for b in briefs %}
+      <a href="{% url 'story:brief' b.id %}">{{ b.topic }} · {{ b.age_group }} · {{ b.genre }}</a>
+    {% empty %}
+      <p>No briefs yet.</p>
+    {% endfor %}
+  </div>
+</body>
+</html>

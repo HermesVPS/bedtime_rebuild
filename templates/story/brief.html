@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ brief.topic }} — Concepts</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    .concept { border: 1px solid #ddd; border-radius: 6px; padding: .75rem 1rem; margin: .5rem 0; }
+    .concept.selected { border-color: #2e7d32; background: #f0f7f0; }
+    .dup { color: #b3261e; font-size: .85rem; }
+    a { text-decoration: none; }
+    button { margin-top: .25rem; }
+  </style>
+</head>
+<body>
+  <p><a href="{% url 'story:ideate' %}">← new brief</a></p>
+  <h1>{{ brief.topic }}</h1>
+  <p>{{ brief.age_group }} · {{ brief.genre }} · {{ brief.mood }}</p>
+  {% for c in concepts %}
+    <div class="concept {% if c.selected %}selected{% endif %}">
+      <strong>{{ c.title }}</strong>
+      {% if c.selected %} <span>✓ selected</span>{% endif %}
+      {% if c.duplicate_of %}<div class="dup">⚠ similar to "{{ c.duplicate_of.title }}" ({{ c.similarity|floatformat:2 }})</div>{% endif %}
+      <p>{{ c.logline }}</p>
+      {% if not c.selected %}
+        <form method="post" action="{% url 'story:select' c.id %}">{% csrf_token %}<button type="submit">Select</button></form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No concepts yet.</p>
+  {% endfor %}
+</body>
+</html>
