@@ -8,33 +8,38 @@ is recorded in `story.ModelCall` for cost comparison.
 from django.conf import settings
 from openai import OpenAI
 
-# provider -> (base_url or None, settings key attr, default model, $/input-token, $/output-token)
+# Provider defaults. Model IDs are a snapshot (checked 2026-11-30) and are
+# overridable via LLM_MODEL env, the web form, or --model flag. To see what's
+# live now: GET the provider's /models endpoint (e.g. api.deepseek.com/models,
+# api.openai.com/v1/models, openrouter.ai/api/v1/models).
+# Token prices are approximate and model-specific — override via env if you
+# need exact cost tracking.
 PROVIDERS = {
     "deepseek": {
         "base_url": "https://api.deepseek.com",
         "key_attr": "DEEPSEEK_API_KEY",
-        "model": "deepseek-chat",
+        "model": "deepseek-v4-pro",          # cheap/fast alt: deepseek-flash
         "in_cost": 0.27e-6,
         "out_cost": 1.10e-6,
     },
     "openai": {
         "base_url": None,
         "key_attr": "OPENAI_API_KEY",
-        "model": "gpt-4o",
+        "model": "gpt-5.5-pro",
         "in_cost": 2.5e-6,
         "out_cost": 10e-6,
     },
     "perplexity": {
         "base_url": "https://api.perplexity.ai",
         "key_attr": "PERPLEXITY_API_KEY",
-        "model": "sonar",
+        "model": "sonar",                    # also: sonar-pro, sonar-reasoning
         "in_cost": 3.0e-6,
         "out_cost": 15e-6,
     },
     "openrouter": {
         "base_url": "https://openrouter.ai/api/v1",
         "key_attr": "OPENROUTER_API_KEY",
-        "model": "anthropic/claude-3.5-sonnet",
+        "model": "anthropic/claude-sonnet-5.5",
         "in_cost": 3.0e-6,
         "out_cost": 15e-6,
     },
