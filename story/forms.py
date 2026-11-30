@@ -11,6 +11,14 @@ GENRE_CHOICES = [
     ("fairy tale", "Fairy Tale"),
     ("magical realism", "Magical Realism"),
 ]
+MOOD_CHOICES = [
+    ("cozy bedtime", "Cozy Bedtime"),
+    ("whimsical", "Whimsical"),
+    ("gentle", "Gentle"),
+    ("adventurous", "Adventurous"),
+    ("magical", "Magical"),
+    ("heartwarming", "Heartwarming"),
+]
 PROVIDER_CHOICES = [
     ("deepseek", "DeepSeek (cheapest)"),
     ("openai", "OpenAI"),
@@ -20,8 +28,10 @@ PROVIDER_CHOICES = [
 
 
 class IdeationForm(forms.ModelForm):
-    count = forms.IntegerField(min_value=1, max_value=20, initial=10,
-                               label="How many concepts")
+    age_group = forms.ChoiceField(choices=AGE_CHOICES, initial="4-6", label="Age group")
+    genre = forms.ChoiceField(choices=GENRE_CHOICES, initial="fantasy adventure", label="Genre")
+    mood = forms.ChoiceField(choices=MOOD_CHOICES, initial="cozy bedtime", label="Mood")
+    count = forms.IntegerField(min_value=1, max_value=20, initial=10, label="How many concepts")
     provider = forms.ChoiceField(choices=PROVIDER_CHOICES, initial="deepseek",
                                  required=False, label="Model provider")
 
@@ -30,8 +40,5 @@ class IdeationForm(forms.ModelForm):
         fields = ["topic", "age_group", "genre", "mood", "lessons"]
         widgets = {
             "topic": forms.TextInput(attrs={"placeholder": "e.g. courage, the ocean, a lost kite"}),
-            "age_group": forms.Select(),
-            "genre": forms.Select(),
-            "mood": forms.TextInput(attrs={"placeholder": "e.g. cozy bedtime"}),
             "lessons": forms.TextInput(attrs={"placeholder": "e.g. kindness, patience (comma-separated)"}),
         }
