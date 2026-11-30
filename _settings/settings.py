@@ -103,6 +103,7 @@ OPENAI_API_KEY = env("OPENAI_API_KEY")
 PERPLEXITY_API_KEY = env("PERPLEXITY_API_KEY")
 OPENROUTER_API_KEY = env("OPENROUTER_API_KEY")
 GEMINI_API_KEY = env("GEMINI_API_KEY")
+GOOGLE_API_KEY = env("GOOGLE_API_KEY", default=GEMINI_API_KEY)
 
 # --- LLM defaults (overridable per-run or per-env; for pressure-testing models) ---
 LLM_PROVIDER = env("LLM_PROVIDER", default="deepseek")

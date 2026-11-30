@@ -22,6 +22,7 @@ MOOD_CHOICES = [
 PROVIDER_CHOICES = [
     ("deepseek", "DeepSeek (cheapest)"),
     ("openai", "OpenAI"),
+    ("gemini", "Gemini"),
     ("perplexity", "Perplexity"),
     ("openrouter", "OpenRouter"),
 ]
