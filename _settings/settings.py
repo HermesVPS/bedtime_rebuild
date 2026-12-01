@@ -110,3 +110,28 @@ LLM_PROVIDER = env("LLM_PROVIDER", default="deepseek")
 LLM_MODEL = env("LLM_MODEL", default="")            # empty -> provider default
 LLM_TEMPERATURE = env("LLM_TEMPERATURE", default=0.9, cast=float)
 LLM_MAX_TOKENS = env("LLM_MAX_TOKENS", default=8000, cast=int)
+
+# --- Logging ---
+# Console logging so DEBUG/INFO shows in the terminal (PyCharm run console).
+# Set LOG_LEVEL=DEBUG for verbose; default DEBUG in dev, INFO otherwise.
+LOG_LEVEL = env("LOG_LEVEL", default="DEBUG" if DEBUG else "INFO").upper()
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "console": {
+            "format": "{asctime} [{levelname:7s}] {name}: {message}",
+            "style": "{",
+            "datefmt": "%H:%M:%S",
+        },
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "console"},
+    },
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "story": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

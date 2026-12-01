@@ -10,10 +10,13 @@ Entry points:
 """
 import base64
 import json
+import logging
 import urllib.request
 
 from django.conf import settings
 from openai import OpenAI
+
+logger = logging.getLogger(__name__)
 
 # Provider defaults. Model IDs are a snapshot (checked 2026-11-30) and are
 # overridable via LLM_MODEL env, the web form, or --model flag. Run
@@ -103,18 +106,19 @@ def chat(prompt, *, provider=None, model=None, system="You are a helpful assista
     if json_mode and provider != "gemini":
         kwargs["response_format"] = {"type": "json_object"}
 
+    logger.info("chat → %s/%s (task=%s)", provider, model, task or "-")
+    logger.debug("request: temperature=%s max_tokens=%s json_mode=%s", temperature, max_tokens, json_mode)
+
     resp = client.chat.completions.create(**kwargs)
     content = resp.choices[0].message.content
     usage = resp.usage
+    cost = (usage.prompt_tokens * meta["in_cost"]) + (usage.completion_tokens * meta["out_cost"])
+    logger.info("chat done: %d in / %d out tokens · $%.5f", usage.prompt_tokens, usage.completion_tokens, cost)
 
     from .models import ModelCall
     ModelCall.objects.create(
-        provider=provider,
-        model=model,
-        task=task,
-        input_tokens=usage.prompt_tokens,
-        output_tokens=usage.completion_tokens,
-        cost=(usage.prompt_tokens * meta["in_cost"]) + (usage.completion_tokens * meta["out_cost"]),
+        provider=provider, model=model, task=task,
+        input_tokens=usage.prompt_tokens, output_tokens=usage.completion_tokens, cost=cost,
     )
     return content
 
@@ -127,9 +131,12 @@ def embed(text, *, model=EMBED_MODEL):
     key = getattr(settings, "OPENAI_API_KEY", "")
     if not key:
         raise RuntimeError("OPENAI_API_KEY not set (needed for embeddings)")
+    logger.info("embed → %s (%d chars)", model, len(text))
     client = OpenAI(api_key=key)
     resp = client.embeddings.create(model=model, input=[text])
-    return resp.data[0].embedding
+    vec = resp.data[0].embedding
+    logger.debug("embed done: %d dims", len(vec))
+    return vec
 
 
 def generate_image(prompt, *, provider="gemini", model=None):

@@ -12,11 +12,14 @@ Layers 1-2 are free; layer 3 uses cheap OpenAI embeddings and degrades
 gracefully to 1-2 if no embedding key is available.
 """
 import json
+import logging
 import math
 import re
 
 from . import llm
 from .models import Concept
+
+logger = logging.getLogger(__name__)
 
 SYSTEM = (
     "You are a children's bedtime-story ideator. You invent original, emotionally "
@@ -112,19 +115,24 @@ def _dup(concept, emb, other, other_emb, literal_threshold, semantic_threshold):
 def generate_concepts(brief, count=10, provider=None, model=None,
                       literal_threshold=LITERAL_THRESHOLD, semantic_threshold=SEMANTIC_THRESHOLD):
     """Generate `count` concepts for a brief, flagging literal + semantic repeats."""
+    logger.info("generate_concepts: brief='%s' count=%d provider=%s",
+                brief.topic, count, provider or "env-default")
     history = list(Concept.objects.values("id", "title", "logline", "embedding"))
+    logger.debug("history loaded: %d concepts (last 30 used in prompt)", len(history))
     avoid = [f"{h['title']} — {h['logline'][:140]}" for h in history[-30:]]
-    raw = llm.chat(
-        _build_prompt(brief, count, avoid),
-        provider=provider, model=model, system=SYSTEM, json_mode=True, task="ideation",
-    )
+    prompt = _build_prompt(brief, count, avoid)
+    logger.debug("prompt (first 300 chars): %s", prompt[:300])
+    raw = llm.chat(prompt, provider=provider, model=model, system=SYSTEM, json_mode=True, task="ideation")
     parsed = _parse(raw)
+    logger.info("parsed %d concepts from response", len(parsed))
     if not parsed:
+        logger.warning("no concepts parsed — response likely not JSON")
         return []
 
     results = []
     for c in parsed:
         emb = _embed(f"{c['title']}. {c['logline']}")
+        logger.debug("checking '%s' (embedding %s)", c["title"], "ok" if emb else "skipped")
         worst = None  # {"id", "title", "score", "semantic"}
         for h in history:
             r = _dup(c, emb, h, h.get("embedding"), literal_threshold, semantic_threshold)
@@ -134,6 +142,13 @@ def generate_concepts(brief, count=10, provider=None, model=None,
             r = _dup(c, emb, kept, kept.get("embedding"), literal_threshold, semantic_threshold)
             if r and (worst is None or r[0] > worst["score"]):
                 worst = {"id": kept["id"], "title": kept["title"], "score": round(r[0], 3), "semantic": r[1]}
+
+        if worst:
+            logger.info("  '%s' → DUP of '%s' (score=%.3f, %s)",
+                        c["title"], worst["title"], worst["score"],
+                        "semantic" if worst["semantic"] else "literal")
+        else:
+            logger.debug("  '%s' → fresh", c["title"])
 
         obj = Concept.objects.create(
             brief=brief,
@@ -148,4 +163,6 @@ def generate_concepts(brief, count=10, provider=None, model=None,
             "duplicate": bool(worst), "semantic": bool(worst and worst["semantic"]),
             "similarity": obj.similarity, "embedding": emb,
         })
+    dups = sum(1 for r in results if r["duplicate"])
+    logger.info("done: %d generated, %d flagged as repeats", len(results), dups)
     return results
