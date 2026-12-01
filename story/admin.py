@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Concept, ModelCall, StoryBrief
+from .models import Concept, ModelCall, StoryBrief, StoryDevelopment
 
 
 @admin.register(StoryBrief)
@@ -12,6 +12,11 @@ class StoryBriefAdmin(admin.ModelAdmin):
 class ConceptAdmin(admin.ModelAdmin):
     list_display = ("title", "brief", "selected", "similarity", "created_at")
     list_filter = ("selected",)
+
+
+@admin.register(StoryDevelopment)
+class StoryDevelopmentAdmin(admin.ModelAdmin):
+    list_display = ("concept", "provider", "model", "created_at")
 
 
 @admin.register(ModelCall)

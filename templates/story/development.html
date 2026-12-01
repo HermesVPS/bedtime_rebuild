@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ concept.title }} — Development</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    section { margin: 1.25rem 0; }
+    h2 { border-bottom: 1px solid #eee; padding-bottom: .25rem; }
+    .card { border: 1px solid #ddd; border-radius: 6px; padding: .6rem .9rem; margin: .5rem 0; }
+    .role, .mood { color: #555; font-size: .85rem; }
+    .msgs { padding: .5rem 1rem; border-radius: 4px; margin: 1rem 0; }
+    .success { background: #e6f4ea; } .error { background: #fdecea; }
+    button { margin-top: .5rem; padding: .4rem 1rem; }
+  </style>
+</head>
+<body>
+  <p><a href="{% url 'story:brief' concept.brief_id %}">← concepts</a></p>
+  <h1>{{ concept.title }}</h1>
+  <p>{{ concept.logline }}</p>
+
+  {% if messages %}
+    {% for m in messages %}<div class="msgs {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% endif %}
+
+  {% if development %}
+    <section>
+      <h2>Characters ({{ development.characters|length }})</h2>
+      {% for c in development.characters %}
+        <div class="card">
+          <strong>{{ c.name }}</strong> <span class="role">{{ c.role }}{% if c.age %} · age {{ c.age }}{% endif %}</span>
+          <p>{{ c.appearance }}</p>
+          <p>{{ c.personality }}</p>
+          <p class="role">Motivation: {{ c.motivation }}</p>
+        </div>
+      {% endfor %}
+    </section>
+    <section>
+      <h2>Settings ({{ development.settings|length }})</h2>
+      {% for s in development.settings %}
+        <div class="card">
+          <strong>{{ s.name }}</strong> <span class="mood">{{ s.mood }}</span>
+          <p>{{ s.description }}</p>
+        </div>
+      {% endfor %}
+    </section>
+    <section>
+      <h2>Themes</h2>
+      <p>{{ development.themes|join:", " }}</p>
+    </section>
+    <section>
+      <h2>Plot outline ({{ development.plot_outline|length }} chapters)</h2>
+      {% for ch in development.plot_outline %}
+        <div class="card">
+          <strong>{{ ch.chapter }}. {{ ch.title }}</strong>
+          <p>{{ ch.summary }}</p>
+        </div>
+      {% endfor %}
+    </section>
+    <p class="role">via {{ development.provider }}{% if development.model %}/{{ development.model }}{% endif %}</p>
+  {% else %}
+    <p>No development yet.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit">Develop story</button>
+    </form>
+  {% endif %}
+</body>
+</html>

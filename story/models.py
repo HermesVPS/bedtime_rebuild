@@ -39,6 +39,26 @@ class Concept(models.Model):
         return self.title
 
 
+class StoryDevelopment(models.Model):
+    """Phase 2: a selected concept developed into characters, settings,
+    themes, and a chapter-by-chapter plot outline."""
+
+    concept = models.OneToOneField(Concept, on_delete=models.CASCADE, related_name="development")
+    characters = models.JSONField(default=list)      # [{"name","role","age","appearance","personality","motivation"}]
+    settings = models.JSONField(default=list)        # [{"name","description","mood"}]
+    themes = models.JSONField(default=list)          # ["courage", ...]
+    plot_outline = models.JSONField(default=list)    # [{"chapter":1,"title":"...","summary":"..."}]
+    provider = models.CharField(max_length=30, blank=True, default="")
+    model = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Development for {self.concept.title}"
+
+
 class ModelCall(models.Model):
     """One LLM call, for cost tracking while pressure-testing models."""
 

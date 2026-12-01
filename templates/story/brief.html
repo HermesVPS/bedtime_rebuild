@@ -20,6 +20,7 @@
   {% for c in concepts %}
     <div class="concept {% if c.selected %}selected{% endif %}">
       <strong>{{ c.title }}</strong>
+      <a href="{% url 'story:development' c.id %}">Develop →</a>
       {% if c.selected %} <span>✓ selected</span>{% endif %}
       {% if c.duplicate_of %}<div class="dup">⚠ similar to "{{ c.duplicate_of.title }}" ({{ c.similarity|floatformat:2 }})</div>{% endif %}
       <p>{{ c.logline }}</p>

@@ -1,9 +1,10 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .development import develop_concept
 from .forms import IdeationForm
 from .ideation import generate_concepts
-from .models import Concept, StoryBrief
+from .models import Concept, StoryBrief, StoryDevelopment
 
 
 def ideate(request):
@@ -38,4 +39,19 @@ def select(request, concept_id):
     c = get_object_or_404(Concept, pk=concept_id)
     c.selected = True
     c.save()
-    return redirect("story:brief", brief_id=c.brief_id)
+    return redirect("story:development", concept_id=c.id)
+
+
+def development(request, concept_id):
+    concept = get_object_or_404(Concept, pk=concept_id)
+    dev = StoryDevelopment.objects.filter(concept=concept).first()
+    if request.method == "POST":
+        try:
+            dev = develop_concept(concept, provider=request.POST.get("provider") or None)
+            if not dev:
+                messages.error(request, "Story development failed — could not parse the model response.")
+            else:
+                messages.success(request, "Story developed.")
+        except Exception as e:
+            messages.error(request, f"Story development failed: {e}")
+    return render(request, "story/development.html", {"concept": concept, "development": dev})
