@@ -119,6 +119,19 @@ def chat(prompt, *, provider=None, model=None, system="You are a helpful assista
     return content
 
 
+EMBED_MODEL = "text-embedding-3-small"
+
+
+def embed(text, *, model=EMBED_MODEL):
+    """Return an embedding vector (list[float]) for a single text via OpenAI."""
+    key = getattr(settings, "OPENAI_API_KEY", "")
+    if not key:
+        raise RuntimeError("OPENAI_API_KEY not set (needed for embeddings)")
+    client = OpenAI(api_key=key)
+    resp = client.embeddings.create(model=model, input=[text])
+    return resp.data[0].embedding
+
+
 def generate_image(prompt, *, provider="gemini", model=None):
     """Generate an image, returning raw image bytes.
 

@@ -28,6 +28,8 @@ class Concept(models.Model):
     duplicate_of = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL,
                                      related_name="duplicates")
     similarity = models.FloatField(default=0.0)
+    embedding = models.JSONField(null=True, blank=True,
+                                 help_text="Semantic embedding (title+logline) for repeat detection")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

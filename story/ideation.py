@@ -1,13 +1,18 @@
 """Ideation — generate story concepts with built-in repetition checks.
 
-Phase 1 of the rebuild. The repetition guard has two layers:
-  1. Prompt-side: the recent history of titles is fed to the model as an
-     explicit "do NOT repeat or paraphrase these" list.
-  2. Local similarity: each new concept is scored against history and its
-     batch-siblings (title word-overlap + shingle Jaccard) and flagged when it
-     exceeds the threshold. No embeddings, no extra API cost.
+Phase 1 of the rebuild. The repetition guard has three layers:
+  1. Prompt-side: recent history (title + one-line logline) is fed to the model
+     as an explicit "do NOT repeat these ideas — even under a different name".
+  2. Literal similarity: title word-overlap + shingle Jaccard catches
+     near-verbatim repeats.
+  3. Semantic similarity: embedding cosine-similarity catches "same idea,
+     different name" repeats that surface under new titles.
+
+Layers 1-2 are free; layer 3 uses cheap OpenAI embeddings and degrades
+gracefully to 1-2 if no embedding key is available.
 """
 import json
+import math
 import re
 
 from . import llm
@@ -18,6 +23,9 @@ SYSTEM = (
     "resonant story concepts for a specific age group. You deliberately avoid "
     "clichés and never repeat an idea you have already seen, even in paraphrase."
 )
+
+LITERAL_THRESHOLD = 0.5     # title-overlap / shingle-Jaccard (near-verbatim)
+SEMANTIC_THRESHOLD = 0.85   # embedding cosine similarity (same idea, new name)
 
 
 def _norm(text):
@@ -43,15 +51,32 @@ def _title_overlap(a, b):
     return len(A & B) / len(A | B) if A and B else 0.0
 
 
-def _similarity(t1, l1, t2, l2):
+def _literal(t1, l1, t2, l2):
     return max(_title_overlap(t1, t2), _jaccard(f"{t1} {l1}", f"{t2} {l2}"))
 
 
-def _build_prompt(brief, count, avoid_titles):
-    avoid = "\n".join(f"- {t}" for t in avoid_titles)
+def _cosine(a, b):
+    if not a or not b:
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(x * x for x in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _embed(text):
+    try:
+        return llm.embed(text)
+    except Exception:
+        return None
+
+
+def _build_prompt(brief, count, avoid):
+    avoid = "\n".join(f"- {a}" for a in avoid)
     avoid_block = (
-        f"\n\nIdeas you must NOT repeat (already generated — do not echo or closely "
-        f"paraphrase any of these):\n{avoid}"
+        f"\n\nConcepts already generated — do NOT repeat any of these IDEAS, even "
+        f"under a different title, animal, or character name. A new name for the "
+        f"same premise still counts as a repeat:\n{avoid}"
     ) if avoid else ""
     theme = "any theme of your choosing" if brief.topic.lower() == "surprise me" else f"theme: {brief.topic}"
     return (
@@ -75,11 +100,22 @@ def _parse(raw):
     return out
 
 
-def generate_concepts(brief, count=10, provider=None, model=None, threshold=0.5):
-    """Generate `count` concepts for a brief, flagging any that repeat history."""
-    history = list(Concept.objects.values("id", "title", "logline"))
+def _dup(concept, emb, other, other_emb, literal_threshold, semantic_threshold):
+    """Return (score, is_semantic) if `concept` duplicates `other`, else None."""
+    lit = _literal(concept["title"], concept["logline"], other["title"], other["logline"])
+    sem = _cosine(emb, other_emb) if (emb and other_emb) else 0.0
+    if lit >= literal_threshold or sem >= semantic_threshold:
+        return max(lit, sem), sem >= semantic_threshold
+    return None
+
+
+def generate_concepts(brief, count=10, provider=None, model=None,
+                      literal_threshold=LITERAL_THRESHOLD, semantic_threshold=SEMANTIC_THRESHOLD):
+    """Generate `count` concepts for a brief, flagging literal + semantic repeats."""
+    history = list(Concept.objects.values("id", "title", "logline", "embedding"))
+    avoid = [f"{h['title']} — {h['logline'][:140]}" for h in history[-30:]]
     raw = llm.chat(
-        _build_prompt(brief, count, [h["title"] for h in history[-30:]]),
+        _build_prompt(brief, count, avoid),
         provider=provider, model=model, system=SYSTEM, json_mode=True, task="ideation",
     )
     parsed = _parse(raw)
@@ -88,23 +124,28 @@ def generate_concepts(brief, count=10, provider=None, model=None, threshold=0.5)
 
     results = []
     for c in parsed:
-        worst = None
+        emb = _embed(f"{c['title']}. {c['logline']}")
+        worst = None  # {"id", "title", "score", "semantic"}
         for h in history:
-            s = _similarity(c["title"], c["logline"], h["title"], h["logline"])
-            if s >= threshold and (worst is None or s > worst["score"]):
-                worst = {"id": h["id"], "score": s, "title": h["title"]}
+            r = _dup(c, emb, h, h.get("embedding"), literal_threshold, semantic_threshold)
+            if r and (worst is None or r[0] > worst["score"]):
+                worst = {"id": h["id"], "title": h["title"], "score": round(r[0], 3), "semantic": r[1]}
         for kept in results:
-            s = _similarity(c["title"], c["logline"], kept["title"], kept["logline"])
-            if s >= threshold and (worst is None or s > worst["score"]):
-                worst = {"id": kept["id"], "score": s, "title": kept["title"]}
+            r = _dup(c, emb, kept, kept.get("embedding"), literal_threshold, semantic_threshold)
+            if r and (worst is None or r[0] > worst["score"]):
+                worst = {"id": kept["id"], "title": kept["title"], "score": round(r[0], 3), "semantic": r[1]}
 
         obj = Concept.objects.create(
             brief=brief,
             title=c["title"],
             logline=c["logline"],
             duplicate_of_id=worst["id"] if worst else None,
-            similarity=round(worst["score"], 3) if worst else 0.0,
+            similarity=worst["score"] if worst else 0.0,
+            embedding=emb,
         )
-        results.append({"id": obj.id, "title": obj.title, "logline": obj.logline,
-                        "duplicate": bool(worst), "similarity": obj.similarity})
+        results.append({
+            "id": obj.id, "title": obj.title, "logline": obj.logline,
+            "duplicate": bool(worst), "semantic": bool(worst and worst["semantic"]),
+            "similarity": obj.similarity, "embedding": emb,
+        })
     return results
