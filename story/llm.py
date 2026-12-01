@@ -87,8 +87,11 @@ def chat(prompt, *, provider=None, model=None, system="You are a helpful assista
             {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ],
-        temperature=temperature,
     )
+    # Newer OpenAI models (gpt-5/6, o-series) reject any temperature but the
+    # default 1, so omit it there. Other providers honor 0.0-2.0.
+    if provider != "openai":
+        kwargs["temperature"] = temperature
     # OpenAI gpt-* models want max_completion_tokens; OpenAI-compatible hosts want max_tokens.
     if provider == "openai":
         kwargs["max_completion_tokens"] = max_tokens
