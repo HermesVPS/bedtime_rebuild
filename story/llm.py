@@ -55,9 +55,11 @@ PROVIDERS = {
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "key_attr": "GOOGLE_API_KEY",
-        "model": "gemini-4-neon",            # also: gemini-3.8-flash (cheap)
-        "in_cost": 0.10e-6,
-        "out_cost": 0.40e-6,
+        # FREE-tier models: gemini-3.6-flash (default), gemini-3.8-flash,
+        # gemini-3.5-flash-lite. gemini-4-neon is PAID-tier only.
+        "model": "gemini-3.6-flash",
+        "in_cost": 0.0,      # $0 on free tier (paid flash ≈ $0.75/$3.75 per 1M)
+        "out_cost": 0.0,
     },
 }
 
