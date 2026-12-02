@@ -59,6 +59,7 @@
       {% endfor %}
     </section>
     <p class="role">via {{ development.provider }}{% if development.model %}/{{ development.model }}{% endif %}</p>
+    <p><a href="{% url 'story:book' development.id %}">Write book →</a></p>
   {% else %}
     <p>No development yet.</p>
     <form method="post">

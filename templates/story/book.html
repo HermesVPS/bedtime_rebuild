@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ development.concept.title }} — Book</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    .chapter { margin: 1.25rem 0; }
+    .chapter h2 { border-bottom: 1px solid #eee; padding-bottom: .25rem; }
+    .chapter .content { white-space: pre-wrap; line-height: 1.6; }
+    .msgs { padding: .5rem 1rem; border-radius: 4px; margin: 1rem 0; }
+    .success { background: #e6f4ea; } .error { background: #fdecea; }
+    button { margin-top: .5rem; padding: .4rem 1rem; }
+  </style>
+</head>
+<body>
+  <p><a href="{% url 'story:development' development.concept_id %}">← development</a></p>
+  <h1>{{ development.concept.title }}</h1>
+
+  {% if messages %}
+    {% for m in messages %}<div class="msgs {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% endif %}
+
+  {% if chapters %}
+    {% for ch in chapters %}
+      <div class="chapter">
+        <h2>{{ ch.number }}. {{ ch.title }}</h2>
+        <div class="content">{{ ch.content }}</div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>No chapters yet.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit">Write book</button>
+    </form>
+  {% endif %}
+</body>
+</html>

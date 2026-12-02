@@ -5,6 +5,7 @@ from .development import develop_concept
 from .forms import IdeationForm
 from .ideation import generate_concepts
 from .models import Concept, StoryBrief, StoryDevelopment
+from .writing import write_book
 
 
 def ideate(request):
@@ -55,3 +56,15 @@ def development(request, concept_id):
         except Exception as e:
             messages.error(request, f"Story development failed: {e}")
     return render(request, "story/development.html", {"concept": concept, "development": dev})
+
+
+def book(request, development_id):
+    dev = get_object_or_404(StoryDevelopment, pk=development_id)
+    chapters = dev.chapters.all()
+    if request.method == "POST":
+        try:
+            chapters = write_book(dev, provider=request.POST.get("provider") or None)
+            messages.success(request, f"Wrote {len(chapters)} chapters.")
+        except Exception as e:
+            messages.error(request, f"Book writing failed: {e}")
+    return render(request, "story/book.html", {"development": dev, "chapters": chapters})

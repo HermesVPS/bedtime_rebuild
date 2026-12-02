@@ -59,6 +59,25 @@ class StoryDevelopment(models.Model):
         return f"Development for {self.concept.title}"
 
 
+class Chapter(models.Model):
+    """Phase 3: one written chapter of the book (prose)."""
+
+    development = models.ForeignKey(StoryDevelopment, on_delete=models.CASCADE, related_name="chapters")
+    number = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    content = models.TextField()
+    provider = models.CharField(max_length=30, blank=True, default="")
+    model = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["number"]
+        unique_together = [("development", "number")]
+
+    def __str__(self):
+        return f"Ch {self.number}: {self.title}"
+
+
 class ModelCall(models.Model):
     """One LLM call, for cost tracking while pressure-testing models."""
 
