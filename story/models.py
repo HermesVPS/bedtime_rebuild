@@ -78,6 +78,73 @@ class Chapter(models.Model):
         return f"Ch {self.number}: {self.title}"
 
 
+class CharacterBible(models.Model):
+    """Phase 4: canonical character reference profiles for illustration + narration.
+
+    Each character carries the story-object contract fields: visual_description,
+    personality, voice_style, continuity_notes, image_prompt (a reference portrait
+    prompt that every later scene illustration is conditioned on).
+    """
+
+    development = models.OneToOneField(StoryDevelopment, on_delete=models.CASCADE,
+                                       related_name="character_bible")
+    characters = models.JSONField(default=list)
+    provider = models.CharField(max_length=30, blank=True, default="")
+    model = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Character bible for {self.development.concept.title}"
+
+
+class SettingBible(models.Model):
+    """Phase 5: canonical place profiles plus the consolidated story setting.
+
+    `settings` is the per-place list (name, description, mood, visual_description,
+    image_prompt); `setting` is the single story-object {"description",
+    "image_prompt"} world summary that travels with the book.
+    """
+
+    development = models.OneToOneField(StoryDevelopment, on_delete=models.CASCADE,
+                                       related_name="setting_bible")
+    settings = models.JSONField(default=list)
+    setting = models.JSONField(default=dict)
+    provider = models.CharField(max_length=30, blank=True, default="")
+    model = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Setting bible for {self.development.concept.title}"
+
+
+class PromptPack(models.Model):
+    """Phase 6: the written book segmented into illustrated scenes.
+
+    One entry per scene: number, chapter, heading (<=40 chars), text (verbatim
+    chapter prose), image_prompt and image_to_video_prompt. This is the prompt
+    source for the image + video phases and the scenes of the story object.
+    """
+
+    development = models.OneToOneField(StoryDevelopment, on_delete=models.CASCADE,
+                                       related_name="prompt_pack")
+    scenes = models.JSONField(default=list)
+    provider = models.CharField(max_length=30, blank=True, default="")
+    model = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Prompt pack for {self.development.concept.title} ({len(self.scenes)} scenes)"
+
+
 class ModelCall(models.Model):
     """One LLM call, for cost tracking while pressure-testing models."""
 

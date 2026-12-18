@@ -5,12 +5,11 @@ This is the blueprint that later phases build on: the book-writing phase turns
 the outline into prose, the character-bible phase expands `characters`, and the
 image phase illustrates `settings` + key `plot_outline` beats.
 """
-import json
 import logging
-import re
 
 from . import llm
 from .models import Concept, StoryDevelopment
+from .parsing import loads_lenient
 
 logger = logging.getLogger(__name__)
 
@@ -44,17 +43,7 @@ def _build_prompt(concept, chapters):
 
 
 def _parse(raw):
-    try:
-        return json.loads(raw)
-    except Exception:
-        pass
-    m = re.search(r"\{.*\}", raw, flags=re.S)
-    if m:
-        try:
-            return json.loads(m.group(0))
-        except Exception:
-            pass
-    return None
+    return loads_lenient(raw, expect="object")
 
 
 def develop_concept(concept, chapters=8, provider=None, model=None):

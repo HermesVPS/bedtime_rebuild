@@ -8,6 +8,7 @@ concern as ideation, applied at chapter level.
 import logging
 
 from . import llm
+from .context import cast_summary, setting_summary
 from .models import Chapter, StoryDevelopment
 
 logger = logging.getLogger(__name__)
@@ -17,22 +18,6 @@ SYSTEM = (
     "with simple sentences, consistent characters and settings, and a gentle, "
     "soothing rhythm suitable for reading at bedtime."
 )
-
-
-def _fmt_cast(dev):
-    lines = []
-    for c in dev.characters:
-        lines.append(
-            f"- {c.get('name', '?')} ({c.get('role', '?')}): "
-            f"{c.get('personality', '')} — {c.get('appearance', '')}"
-        )
-    return "\n".join(lines)
-
-
-def _fmt_settings(dev):
-    return "\n".join(
-        f"- {s.get('name', '?')}: {s.get('description', '')}" for s in dev.settings
-    )
 
 
 def _prev_tail(content, chars=400):
@@ -47,8 +32,8 @@ def _build_prompt(dev, entry, words, prev_content, final):
         f"STORY: {dev.concept.logline}\n"
         f"AGE GROUP: {brief.age_group}\n"
         f"MOOD: {brief.mood}\n\n"
-        f"CHARACTERS — keep names, appearance and personality consistent:\n{_fmt_cast(dev)}\n\n"
-        f"SETTINGS:\n{_fmt_settings(dev)}\n\n"
+        f"CHARACTERS — keep names, appearance and personality consistent:\n{cast_summary(dev)}\n\n"
+        f"SETTINGS:\n{setting_summary(dev)}\n\n"
         f"THEMES to weave in naturally (do NOT state them outright): {', '.join(dev.themes)}\n\n"
         f"THIS CHAPTER:\nTitle: {entry.get('title', '?')}\nSummary: {entry.get('summary', '?')}\n"
     )

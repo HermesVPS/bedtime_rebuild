@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import Chapter, Concept, ModelCall, StoryBrief, StoryDevelopment
+from .models import (Chapter, CharacterBible, Concept, ModelCall, PromptPack,
+                     SettingBible, StoryBrief, StoryDevelopment)
 
 
 @admin.register(StoryBrief)
@@ -23,6 +24,21 @@ class StoryDevelopmentAdmin(admin.ModelAdmin):
 class ChapterAdmin(admin.ModelAdmin):
     list_display = ("number", "title", "development", "created_at")
     list_filter = ("development",)
+
+
+@admin.register(CharacterBible)
+class CharacterBibleAdmin(admin.ModelAdmin):
+    list_display = ("development", "provider", "model", "created_at")
+
+
+@admin.register(SettingBible)
+class SettingBibleAdmin(admin.ModelAdmin):
+    list_display = ("development", "provider", "model", "created_at")
+
+
+@admin.register(PromptPack)
+class PromptPackAdmin(admin.ModelAdmin):
+    list_display = ("development", "provider", "model", "created_at")
 
 
 @admin.register(ModelCall)

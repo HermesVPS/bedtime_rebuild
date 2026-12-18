@@ -34,7 +34,7 @@ def env(name, default="", cast=None):
 
 SECRET_KEY = env("SECRET_KEY", default="dev-insecure-secret-key")
 DEBUG = env("DEBUG", default=True, cast=bool)
-ALLOWED_HOSTS = env("ALLOWED_HOSTS", default="localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = env("ALLOWED_HOSTS", default="localhost,127.0.0.1,testserver").split(",")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
