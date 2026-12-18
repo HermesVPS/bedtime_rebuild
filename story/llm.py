@@ -27,7 +27,7 @@ PROVIDERS = {
     "deepseek": {
         "base_url": "https://api.deepseek.com",
         "key_attr": "DEEPSEEK_API_KEY",
-        "model": "deepseek-v4-pro",          # cheap/fast alt: deepseek-flash
+        "model": "deepseek-flash",           # DeepSeek-V4.1-Flash (also: deepseek-v4-pro)
         "in_cost": 0.27e-6,
         "out_cost": 1.10e-6,
     },

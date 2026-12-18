@@ -77,7 +77,7 @@ def write_chapter(dev, entry, words=450, provider=None, model=None, prev_content
                 entry.get("chapter"), entry.get("title"), words, provider or "env-default")
     logger.debug("prompt (first 300 chars): %s", prompt[:300])
 
-    # Reasoning models (deepseek-v4-pro) can burn their token budget on
+    # Reasoning models (DeepSeek line) can burn their token budget on
     # chain-of-thought and return an empty `content`. Retry a couple of times.
     content = ""
     for attempt in range(1, retries + 1):
