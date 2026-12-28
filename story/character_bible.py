@@ -15,9 +15,8 @@ degrades to a usable bible instead of losing a character.
 """
 import logging
 
-from . import llm
 from .models import CharacterBible, StoryDevelopment
-from .parsing import loads_lenient
+from .parsing import complete_json
 from .style import styled
 
 logger = logging.getLogger(__name__)
@@ -103,7 +102,7 @@ def _merge(source_characters, llm_characters):
     return merged
 
 
-def build_character_bible(dev, provider=None, model=None, max_tokens=4000, retries=2):
+def build_character_bible(dev, provider=None, model=None, max_tokens=12000, retries=3):
     """Expand `dev.characters` into a CharacterBible. Returns it, or None on failure."""
     if not dev.characters:
         logger.warning("build_character_bible: development %s has no characters", dev.id)
@@ -113,17 +112,10 @@ def build_character_bible(dev, provider=None, model=None, max_tokens=4000, retri
                 dev.concept.title, len(dev.characters), provider or "env-default")
     logger.debug("prompt (first 300 chars): %s", prompt[:300])
 
-    raw = ""
-    for attempt in range(1, retries + 1):
-        raw = llm.chat(prompt, provider=provider, model=model, system=SYSTEM,
-                       json_mode=True, max_tokens=max_tokens, task="character-bible") or ""
-        if raw.strip():
-            break
-        logger.warning("character bible attempt %d/%d returned empty content", attempt, retries)
-
-    data = loads_lenient(raw, expect="object")
+    data, raw = complete_json(prompt, system=SYSTEM, provider=provider, model=model,
+                              max_tokens=max_tokens, retries=retries, task="character-bible")
     if not data or not isinstance(data.get("characters"), list):
-        logger.error("character bible failed: unparseable response")
+        logger.error("character bible failed: unparseable response (%d chars)", len(raw))
         return None
 
     characters = _merge(dev.characters, data["characters"])

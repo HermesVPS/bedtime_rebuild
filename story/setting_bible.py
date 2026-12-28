@@ -13,9 +13,8 @@ stay authoritative, so a partial model reply still yields a usable bible.
 """
 import logging
 
-from . import llm
 from .models import SettingBible
-from .parsing import loads_lenient
+from .parsing import complete_json
 from .style import styled
 
 logger = logging.getLogger(__name__)
@@ -97,7 +96,7 @@ def _merge(source_settings, llm_settings, llm_setting):
     return merged, {"description": world_description, "image_prompt": styled(world_prompt)}
 
 
-def build_setting_bible(dev, provider=None, model=None, max_tokens=4000, retries=2):
+def build_setting_bible(dev, provider=None, model=None, max_tokens=12000, retries=3):
     """Expand `dev.settings` into a SettingBible. Returns it, or None on failure."""
     if not dev.settings:
         logger.warning("build_setting_bible: development %s has no settings", dev.id)
@@ -107,17 +106,10 @@ def build_setting_bible(dev, provider=None, model=None, max_tokens=4000, retries
                 dev.concept.title, len(dev.settings), provider or "env-default")
     logger.debug("prompt (first 300 chars): %s", prompt[:300])
 
-    raw = ""
-    for attempt in range(1, retries + 1):
-        raw = llm.chat(prompt, provider=provider, model=model, system=SYSTEM,
-                       json_mode=True, max_tokens=max_tokens, task="setting-bible") or ""
-        if raw.strip():
-            break
-        logger.warning("setting bible attempt %d/%d returned empty content", attempt, retries)
-
-    data = loads_lenient(raw, expect="object")
+    data, raw = complete_json(prompt, system=SYSTEM, provider=provider, model=model,
+                              max_tokens=max_tokens, retries=retries, task="setting-bible")
     if not data or not isinstance(data.get("settings"), list):
-        logger.error("setting bible failed: unparseable response")
+        logger.error("setting bible failed: unparseable response (%d chars)", len(raw))
         return None
 
     settings, setting = _merge(dev.settings, data["settings"], data.get("setting"))

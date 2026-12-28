@@ -14,10 +14,9 @@ guaranteed verbatim; the model only labels and prompts.
 import logging
 import re
 
-from . import llm
 from .context import cast_names, cast_summary, setting_summary
 from .models import PromptPack
-from .parsing import clamp, loads_lenient
+from .parsing import clamp, complete_json
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +135,7 @@ def _scene_meta(data):
 
 
 def build_prompt_pack(dev, provider=None, model=None, target_chars=800, max_scenes=4,
-                      force=False, max_tokens=2000, retries=2):
+                      force=False, max_tokens=3000, retries=2):
     """Segment every chapter of `dev` into scenes with image/motion prompts.
 
     Returns the PromptPack, or None if there are no chapters / nothing parsed.
@@ -162,15 +161,9 @@ def build_prompt_pack(dev, provider=None, model=None, target_chars=800, max_scen
         logger.info("  ch%s '%s' → %d scene chunk(s)", chapter.number, chapter.title, len(chunks))
         logger.debug("prompt (first 300 chars): %s", prompt[:300])
 
-        raw = ""
-        for attempt in range(1, retries + 1):
-            raw = llm.chat(prompt, provider=provider, model=model, system=SYSTEM,
-                           json_mode=True, max_tokens=max_tokens, task="prompt-pack") or ""
-            if raw.strip():
-                break
-            logger.warning("chapter %s prompt-pack attempt %d/%d returned empty content",
-                           chapter.number, attempt, retries)
-        meta = _scene_meta(loads_lenient(raw))
+        data, raw = complete_json(prompt, system=SYSTEM, provider=provider, model=model,
+                                  max_tokens=max_tokens, retries=retries, task="prompt-pack")
+        meta = _scene_meta(data)
 
         for idx, chunk in enumerate(chunks, 1):
             got = meta.get(idx, {})
